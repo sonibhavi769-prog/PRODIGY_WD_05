@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Weather App</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #eef6fd; display: flex; justify-content: center; align-items: center; height: 100vh; }
+    .weather-container { background: #fff; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,50,100,0.1); padding: 2rem 3rem; text-align: center; }
+    input[type="text"] { padding: 0.5em; font-size: 1.1em; border: 1px solid #ccc; border-radius: 5px; }
+    button { margin-left: 1em; padding: 0.5em 1.1em; background: #3498db; color: #fff; border: none; border-radius: 5px; cursor: pointer; transition: background .2s;}
+    button:hover { background: #217cbf; }
+    .weather-info { margin-top: 2em; }
+    .weather-icon { width: 80px; height: 80px; }
+    .error { color: #b00020; margin-top: 1em; }
+  </style>
+</head>
+<body>
+<div class="weather-container">
+  <h2>Weather App</h2>
+  <form id="searchForm">
+    <input type="text" id="locationInput" placeholder="Enter city name" />
+    <button type="submit">Search</button>
+    <button type="button" id="geoBtn">📍 Use My Location</button>
+  </form>
+  <div class="weather-info" id="weatherInfo" style="display:none;">
+    <h3 id="cityName"></h3>
+    <img id="weatherIcon" class="weather-icon" src="" alt="" />
+    <div id="temperature"></div>
+    <div id="description"></div>
+    <div id="humidity"></div>
+    <div id="wind"></div>
+  </div>
+  <div class="error" id="errorMsg"></div>
+</div>
+
+<script>
+const apiKey = "YOUR_API_KEY"; // <-- Replace with your OpenWeatherMap Key
+const apiUrl = "https://api.openweathermap.org/data/2.5/weather";
+
+const searchForm = document.getElementById('searchForm');
+const locationInput = document.getElementById('locationInput');
+const geoBtn = document.getElementById('geoBtn');
+const weatherInfo = document.getElementById('weatherInfo');
+const cityName = document.getElementById('cityName');
+const weatherIcon = document.getElementById('weatherIcon');
+const temperature = document.getElementById('temperature');
+const description = document.getElementById('description');
+const humidity = document.getElementById('humidity');
+const wind = document.getElementById('wind');
+const errorMsg = document.getElementById('errorMsg');
+
+// Fetch weather by city name
+searchForm.addEventListener('submit', function(e) {
+  e.preventDefault();
+  errorMsg.textContent = '';
+  const city = locationInput.value.trim();
+  if (city !== '') {
+    fetchWeather(`q=${encodeURIComponent(city)}`);
+  }
+});
+
+// Fetch weather by geolocation
+geoBtn.addEventListener('click', function() {
+  errorMsg.textContent = 'Getting your location...';
+  if ('geolocation' in navigator) {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        fetchWeather(`lat=${lat}&lon=${lon}`);
+      },
+      (err) => {
+        errorMsg.textContent = 'Location access denied or unavailable.';
+      }
+    );
+  } else {
+    errorMsg.textContent = 'Geolocation not supported by your browser.';
+  }
+});
+
+function fetchWeather(query) {
+  weatherInfo.style.display = 'none';
+  errorMsg.textContent = '';
+  fetch(`${apiUrl}?${query}&appid=${apiKey}&units=metric`)
+    .then(res => {
+      if (!res.ok) throw new Error("City not found.");
+      return res.json();
+    })
+    .then(data => {
+      cityName.textContent = `${data.name}, ${data.sys.country}`;
+      weatherIcon.src = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
+      weatherIcon.alt = data.weather[0].main;
+      temperature.textContent = `🌡️ ${Math.round(data.main.temp)}°C (feels like ${Math.round(data.main.feels_like)}°C)`;
+      description.textContent = `Condition: ${data.weather[0].description}`;
+      humidity.textContent = `Humidity: ${data.main.humidity}%`;
+      wind.textContent = `Wind: ${data.wind.speed} m/s`;
+      weatherInfo.style.display = 'block';
+    })
+    .catch(error => {
+      errorMsg.textContent = error.message;
+      weatherInfo.style.display = 'none';
+    });
+}
+
+// Fetch default location, e.g., Pune on first load
+fetchWeather('q=Pune');
+</script>
+</body>
+</html>
